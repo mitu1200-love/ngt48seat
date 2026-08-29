@@ -119,7 +119,7 @@
     font-family:var(--font-display);font-size:16px;margin:0 0 14px;letter-spacing:.06em;
     color:var(--gold);border-bottom:1px solid rgba(201,168,106,.25);padding-bottom:8px;
   }
-  .field{margin-bottom:12px;}
+  .field{margin-bottom:12px;min-width:0;}
   .field label{display:block;font-size:11px;color:var(--gold-soft);margin-bottom:4px;letter-spacing:.04em;}
   .field input{
     width:100%;padding:9px 10px;border-radius:8px;border:1px solid #5c3b46;
@@ -128,7 +128,7 @@
   .field input:focus{outline:2px solid var(--spot);outline-offset:1px;}
   #fDate::-webkit-calendar-picker-indicator{filter:invert(1);cursor:pointer;}
   #fDate{cursor:pointer;}
-  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row2{display:grid;grid-template-columns:repeat(auto-fit, minmax(140px,1fr));gap:10px;}
 
   .selection-box{
     background:#1a0f15;border:1px dashed rgba(255,111,165,.5);border-radius:10px;
