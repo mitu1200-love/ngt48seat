@@ -257,7 +257,7 @@
         <button class="primary" id="postXBtn">Xに投稿</button>
         <button class="ghost" id="clearSelBtn">選択解除</button>
       </div>
-      <p class="hint" id="postHint">画像共有に対応した環境（主にスマホのブラウザ）では、保存と同じ画像がそのままX投稿画面に添付されます。非対応の環境（主にPCのブラウザ）では画像がダウンロードされ、投稿画面が開くので手動で添付してください。</p>
+      <p class="hint" id="postHint">画像共有に対応した環境（主にスマホのブラウザ）では、保存と同じ画像がそのままX投稿画面に添付されます。非対応の環境（主にPCのブラウザ）では画像がダウンロードされ、投稿画面が開くので手動で添付してください。もし保存ボタンを押しても何も起きない場合は、新しく開いたタブの画像を長押しして「画像を保存」を選んでください。</p>
     </div>
   </div>
 
@@ -684,9 +684,34 @@ function downloadDataUrl(dataUrl){
   a.href = dataUrl; a.download = 'seat-memo.png'; a.click();
 }
 
+// Some mobile browsers (notably iOS Safari, and many in-app browsers like LINE/X/Instagram)
+// ignore the <a download> attribute entirely and just navigate instead of saving the file.
+// This fallback also opens the image in a new tab as a Blob URL, so the user can save it
+// manually via long-press → "add to photos" even when the direct download silently does nothing.
+async function fallbackSaveImage(dataUrl){
+  downloadDataUrl(dataUrl);
+  try{
+    const blob = await (await fetch(dataUrl)).blob();
+    const blobUrl = URL.createObjectURL(blob);
+    window.open(blobUrl, '_blank');
+  }catch(err){ /* ignore: download above may still have worked */ }
+}
+
 document.getElementById('saveImgBtn').addEventListener('click', ()=>{
   if(!selected){ alert('先に座席または立見エリアを選択してください。'); return; }
-  buildImage(downloadDataUrl);
+  buildImage(async (dataUrl)=>{
+    const file = dataUrlToFile(dataUrl, 'seat-memo.png');
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      // Web Share API: opens the OS share sheet, which on iPhone includes "画像を保存"
+      try{
+        await navigator.share({files:[file]});
+        return;
+      }catch(err){
+        // user cancelled or share failed — fall through to the download fallback
+      }
+    }
+    await fallbackSaveImage(dataUrl);
+  });
 });
 
 function dataUrlToFile(dataUrl, filename){
@@ -720,9 +745,10 @@ document.getElementById('postXBtn').addEventListener('click', ()=>{
         // user cancelled or share failed — fall through to the download + intent fallback
       }
     }
-    // Fallback for browsers without file-sharing support (e.g. most desktop browsers):
-    // download the image and open the compose window with the text pre-filled.
-    downloadDataUrl(dataUrl);
+    // Fallback for browsers without file-sharing support (e.g. most desktop browsers,
+    // or mobile browsers that ignore the download attribute):
+    // download the image (with a new-tab backup), then open the compose window with the text pre-filled.
+    await fallbackSaveImage(dataUrl);
     const url = 'https://twitter.com/intent/tweet?text='+encodeURIComponent(tweetText);
     window.open(url, '_blank');
   });
