@@ -647,21 +647,28 @@ window.addEventListener('resize', ()=>{ computeFitWidth(); applyZoom(); });
 
 // ---- image export ----
 function buildImage(onDone){
+  const SCALE = 3; // render at 3x so the exported/shared image looks crisp, not pixelated
   const svg = document.getElementById('seatSvg');
   const clone = svg.cloneNode(true);
   clone.removeAttribute('style');
+  // bump up the SVG's own rendered size so it rasterizes at high resolution from the start,
+  // instead of being rasterized small and then stretched blurry when drawn onto the canvas
+  clone.setAttribute('width', VBW*SCALE);
+  clone.setAttribute('height', VBH*SCALE);
   const xml = new XMLSerializer().serializeToString(clone);
   const svg64 = btoa(unescape(encodeURIComponent(xml)));
   const img = new Image();
   img.onload = ()=>{
-    const canvas = document.createElement('canvas');
     const pad=30, textH=150;
-    canvas.width = VBW+pad*2;
-    canvas.height = VBH+pad*2+textH;
+    const logicalW = VBW+pad*2, logicalH = VBH+pad*2+textH;
+    const canvas = document.createElement('canvas');
+    canvas.width = logicalW*SCALE;
+    canvas.height = logicalH*SCALE;
     const ctx = canvas.getContext('2d');
-    const grad = ctx.createLinearGradient(0,0,0,canvas.height);
+    ctx.scale(SCALE, SCALE); // everything below is drawn in the original (unscaled) coordinate space
+    const grad = ctx.createLinearGradient(0,0,0,logicalH);
     grad.addColorStop(0,'#3d0f1c'); grad.addColorStop(1,'#160c12');
-    ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle=grad; ctx.fillRect(0,0,logicalW,logicalH);
     ctx.drawImage(img,pad,pad,VBW,VBH);
     let ty = VBH+pad+34;
     ctx.fillStyle='#c9a86a'; ctx.font='16px sans-serif';
