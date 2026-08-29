@@ -76,8 +76,8 @@
   }
   .zoom{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gold-soft);}
   .zoom button{
-    width:28px;height:28px;border-radius:50%;border:1px solid var(--gold-soft);
-    background:transparent;color:var(--cream);cursor:pointer;font-size:15px;line-height:1;
+    width:34px;height:34px;border-radius:50%;border:1px solid var(--gold-soft);
+    background:transparent;color:var(--cream);cursor:pointer;font-size:16px;line-height:1;
   }
   .zoom button:hover{background:rgba(201,168,106,.15);}
   .status-pill{
@@ -87,6 +87,22 @@
 
   .map-scroll{overflow:auto;border-radius:12px;background:#0f080c;padding:10px;max-height:65vh;}
   #seatSvg{display:block;margin:0 auto;transition:width .15s ease,height .15s ease;}
+
+  @media (max-width:480px){
+    body{padding:18px 10px 40px;}
+    .stage-frame{padding:14px;border-radius:14px;}
+    header h1{font-size:22px;}
+    header p{font-size:12px;padding:0 6px;}
+    .toolbar{gap:8px;}
+    .zoom button{width:40px;height:40px;font-size:18px;}
+    .status-pill{font-size:11px;padding:4px 10px;}
+    .card{padding:16px;}
+    .row2{grid-template-columns:1fr;}
+    .btnrow{flex-direction:column;}
+    .btnrow button{width:100%;padding:13px 16px;font-size:14px;}
+    .legend{font-size:11px;gap:8px 12px;}
+    .map-scroll{max-height:52vh;}
+  }
 
   .legend{
     display:flex;gap:16px;justify-content:center;margin-top:14px;flex-wrap:wrap;font-size:12px;color:var(--gold-soft);
@@ -107,7 +123,7 @@
   .field label{display:block;font-size:11px;color:var(--gold-soft);margin-bottom:4px;letter-spacing:.04em;}
   .field input{
     width:100%;padding:9px 10px;border-radius:8px;border:1px solid #5c3b46;
-    background:#1a0f15;color:var(--cream);font-family:var(--font-body);font-size:13px;
+    background:#1a0f15;color:var(--cream);font-family:var(--font-body);font-size:16px;
   }
   .field input:focus{outline:2px solid var(--spot);outline-offset:1px;}
   #fDate::-webkit-calendar-picker-indicator{filter:invert(1);cursor:pointer;}
@@ -597,12 +613,20 @@ document.getElementById('iconClearLink').addEventListener('click', async (e)=>{
 })();
 
 let scale=1;
+let fitWidth=0;
+function computeFitWidth(){
+  const mapScroll = document.querySelector('.map-scroll');
+  const w = mapScroll.clientWidth - 20; // minus the container's own 10px+10px padding
+  fitWidth = Math.max(200, w);
+}
 document.getElementById('zoomIn').addEventListener('click',()=>{scale=Math.min(2,scale+0.1);applyZoom();});
 document.getElementById('zoomOut').addEventListener('click',()=>{scale=Math.max(0.5,scale-0.1);applyZoom();});
 function applyZoom(){
   const svg = document.getElementById('seatSvg');
-  svg.style.width = (VBW*scale)+'px';
-  svg.style.height = (VBH*scale)+'px';
+  const w = fitWidth*scale;
+  const h = w*VBH/VBW;
+  svg.style.width = w+'px';
+  svg.style.height = h+'px';
   document.getElementById('zoomLabel').textContent=Math.round(scale*100)+'%';
   centerOnSelected();
 }
@@ -610,12 +634,16 @@ function centerOnSelected(){
   if(!selected) return;
   const mapScroll = document.querySelector('.map-scroll');
   const pad = 10; // matches .map-scroll's padding, since the svg sits inside it
+  const px = fitWidth*scale/VBW; // on-screen pixels per 1 svg unit at the current zoom
   // wait for the width/height transition to finish so scrollWidth/Height reflect the final size
   setTimeout(()=>{
-    mapScroll.scrollLeft = pad + selected.cx*scale - mapScroll.clientWidth/2;
-    mapScroll.scrollTop  = pad + selected.cy*scale - mapScroll.clientHeight/2;
+    mapScroll.scrollLeft = pad + selected.cx*px - mapScroll.clientWidth/2;
+    mapScroll.scrollTop  = pad + selected.cy*px - mapScroll.clientHeight/2;
   }, 160);
 }
+computeFitWidth();
+applyZoom();
+window.addEventListener('resize', ()=>{ computeFitWidth(); applyZoom(); });
 
 // ---- image export ----
 function buildImage(onDone){
